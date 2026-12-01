@@ -20,9 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # setup-vp 一并处理 Node、包管理器和依赖安装；
-      # 不指定 Node 版本，由 vp 选择它支持的 LTS，避免版本解析失败
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      # 不走 setup-vp：该 action 在本仓库反复在自身安装阶段失败。
+      # 用官方分发脚本安装 vp，再显式把安装目录加入 PATH。
+      - name: Install vp
+        run: |
+          curl -fsSL https://vite.plus | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: vp install
 
       - name: Check
         run: vp check
