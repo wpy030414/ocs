@@ -256,7 +256,7 @@ export async function detectModel(
   try {
     if (!shared) {
       shared = new DocumentCornerModel({
-        modelUrl: '/models/lcnet100_h_e_bifpn_256_fp32.onnx',
+        modelUrl: '/models/fastvit_t8_h_e_bifpn_256_fp32.onnx',
         providers: ['webgpu', 'wasm'],
         onProgress: (loaded, total) => onProgress?.(total > 0 ? loaded / total : 0),
       })
