@@ -149,13 +149,15 @@ export function useScanner(): Scanner {
   useEffect(() => {
     docNameRef.current = docName
   }, [docName])
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // 开发环境下 Strict Mode / HMR 会「挂载 → 清理 → 重新挂载」，
+    // 必须在每次挂载时重置，否则清理函数留下的 false 会让后续导入全部静默失效
+    mountedRef.current = true
+    return () => {
       mountedRef.current = false
       if (previewTimer.current) clearTimeout(previewTimer.current)
-    },
-    [],
-  )
+    }
+  }, [])
 
   const setSettings = useCallback((patch: Partial<Settings>) => {
     setSettingsState((prev) => {
@@ -185,6 +187,7 @@ export function useScanner(): Scanner {
     async (pageId: string) => {
       const page = pagesRef.current.find((p) => p.id === pageId)
       if (!page) return
+      updatePage(pageId, { status: 'processing', progress: 0.02, error: undefined })
       const sourceId = uid('src-')
       const onProgress: ProgressHandler = (_stage, progress) => updatePage(pageId, { progress })
       try {
@@ -279,6 +282,8 @@ export function useScanner(): Scanner {
       const firstNew = accepted[0]!.id
       queueRef.current.push(...accepted.map((p) => p.id))
       if (mountedRef.current) {
+        // pagesRef 由效果在渲染后同步；这里主动更新，保证紧接着调用的 pump 能看到新页面
+        pagesRef.current = [...pagesRef.current, ...accepted]
         setPages((list) => [...list, ...accepted])
         setSelectedId((cur) => cur ?? firstNew)
       }

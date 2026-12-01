@@ -29,6 +29,22 @@ function Workspace() {
     return () => window.removeEventListener('paste', onPaste)
   }, [scanner])
 
+  // 开发期调试入口：控制台可调用 window.__ocs.importFiles(files) 或 .pages()
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const api = {
+      importFiles: scanner.importFiles,
+      pages: () =>
+        scanner.pages.map((p) => ({
+          id: p.id,
+          status: p.status,
+          progress: p.progress,
+          error: p.error,
+        })),
+    }
+    ;(window as unknown as { __ocs: typeof api }).__ocs = api
+  }, [scanner])
+
   const onDragEnter = (e: DragEvent) => {
     e.preventDefault()
     dragDepth.current++
