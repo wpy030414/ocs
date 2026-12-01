@@ -52,8 +52,17 @@ export function PageView({ page, index }: { page: PageItem; index: number }) {
           </>
         ) : (
           <>
-            <div className="h-10 w-10 animate-pulse rounded-lg bg-muted" />
-            <p className="text-sm">正在处理第 {index + 1} 页…</p>
+            <div className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" />
+            <p className="text-sm">{page.progress > 0.8 ? '正在生成预览…' : '正在识别纸张边缘…'}</p>
+            <div className="h-1 w-40 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-primary transition-all"
+                style={{ width: `${Math.max(3, Math.round(page.progress * 100))}%` }}
+              />
+            </div>
+            <p className="text-xs tabular-nums text-muted-foreground">
+              {Math.round(page.progress * 100)}%
+            </p>
           </>
         )}
       </div>

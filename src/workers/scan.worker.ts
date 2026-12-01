@@ -57,8 +57,8 @@ const STAGE_PROGRESS: Record<Stage, number> = { warp: 0.15, enhance: 0.45, binar
  * 纸张检测：优先使用端侧模型（DocAligner 四角热力图），模型不可用或置信度不足时
  * 回退到经典亮度分割。返回原图坐标系的四角；都失败时返回 null。
  */
-async function detect(src: RgbImage): Promise<Quad | null> {
-  const model = await detectModel(src)
+async function detect(src: RgbImage, onModelProgress?: (p: number) => void): Promise<Quad | null> {
+  const model = await detectModel(src, onModelProgress)
   if (model) return model
   return detectClassic(src)
 }
@@ -76,7 +76,8 @@ async function handle(req: WorkerRequest): Promise<void> {
       let quad: Quad | null = null
       if (req.detect) {
         try {
-          quad = await detect(img)
+          // 首次运行要下载并编译模型，这段时间用进度条告诉用户还在工作
+          quad = await detect(img, (p) => progress(req.id, 'detect', 0.05 + p * 0.75))
         } catch {
           quad = detectClassic(img)
         }

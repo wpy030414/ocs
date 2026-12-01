@@ -189,14 +189,17 @@ export function useScanner(): Scanner {
       const onProgress: ProgressHandler = (_stage, progress) => updatePage(pageId, { progress })
       try {
         const bitmap = await createImageBitmap(page.source)
-        const analyzed = await request({
-          type: 'analyze',
-          sourceId,
-          bitmap,
-          rotation: page.rotation,
-          detect: true,
-          previewSize: 0,
-        })
+        const analyzed = await request(
+          {
+            type: 'analyze',
+            sourceId,
+            bitmap,
+            rotation: page.rotation,
+            detect: true,
+            previewSize: 0,
+          },
+          onProgress,
+        )
         const rendered = await request(
           {
             type: 'render',

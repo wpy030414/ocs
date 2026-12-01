@@ -66,7 +66,6 @@ export class DocumentCornerModel {
   }
 
   private async createSession() {
-    const ort = await loadOrt()
     const providers = this.opts.providers ?? ['webgpu', 'wasm']
     const available: string[] = []
     for (const p of providers) {
@@ -74,6 +73,11 @@ export class DocumentCornerModel {
       available.push(p)
     }
     if (available.length === 0) available.push('wasm')
+    return this.loadOnce(available)
+  }
+
+  private async loadOnce(available: string[]) {
+    const ort = await loadOrt()
     const response = await fetch(this.opts.modelUrl)
     if (!response.ok || !response.body) throw new Error(`模型下载失败（HTTP ${response.status}）`)
     const total = Number(response.headers.get('content-length') ?? 0)
@@ -142,7 +146,7 @@ export class DocumentCornerModel {
     // 只要至少三个角检测到明显热力即视为有效（第四个角可能被遮或贴边）
     const confident = peaks.filter((p) => p > 0.1).length >= 3 && peaks.some((p) => p > 0.5)
     return {
-      quad: confident ? orderQuad(quad) : null,
+      quad: confident ? expandQuad(orderQuad(quad), src) : null,
       peaks: peaks as [number, number, number, number],
     }
   }
@@ -195,6 +199,22 @@ function heatmapCentroid(
 }
 
 /** 任意 4 点 → 左上/右上/右下/左下 */
+/** 检测四角外扩 2%，防止边缘刚好切到纸边 */
+function expandQuad(q: Quad, src: RgbImage): Quad {
+  let cx = 0,
+    cy = 0
+  for (const p of q) {
+    cx += p.x
+    cy += p.y
+  }
+  cx /= 4
+  cy /= 4
+  return q.map((p) => ({
+    x: Math.min(src.width - 1, Math.max(0, cx + (p.x - cx) * 1.02)),
+    y: Math.min(src.height - 1, Math.max(0, cy + (p.y - cy) * 1.02)),
+  })) as Quad
+}
+
 export function orderQuad(pts: Point[]): Quad {
   const by = (fn: (p: Point) => number, max: boolean) => {
     let best = pts[0]!
@@ -229,14 +249,19 @@ export function modelQuadSize(quad: Quad): { width: number; height: number } {
 let shared: DocumentCornerModel | null = null
 
 /** 包一层，失败时返回 null（由调用方回退到经典检测） */
-export async function detectModel(src: RgbImage): Promise<Quad | null> {
+export async function detectModel(
+  src: RgbImage,
+  onProgress?: (p: number) => void,
+): Promise<Quad | null> {
   try {
     if (!shared) {
       shared = new DocumentCornerModel({
         modelUrl: '/models/lcnet100_h_e_bifpn_256_fp32.onnx',
         providers: ['webgpu', 'wasm'],
+        onProgress: (loaded, total) => onProgress?.(total > 0 ? loaded / total : 0),
       })
     }
+    onProgress?.(1)
     const d = await shared.detect(src)
     return d.quad
   } catch {
