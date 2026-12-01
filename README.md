@@ -29,6 +29,11 @@
   vp test               # 单元测试与 PDF 导出验证
   ```
 
+## 部署
+
+- 仓库 Settings → Pages → Source 选择 **GitHub Actions**（只需一次；`actions/configure-pages` 的自动开通需要仓库管理员权限，若 CI 报权限错误请手动开启）。
+- 之后 push 到 `main` 即自动构建并发布到 `https://<用户>.github.io/<仓库名>/`；自定义域或用户页时把仓库变量 `PAGES_BASE_PATH` 设为 `/`。
+
 ## 当前状态
 
 - **阶段**：原型 — 核心算法与 UI 骨架可运行，已通过合成场景的完整测试。
