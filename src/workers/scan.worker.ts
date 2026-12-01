@@ -1,8 +1,10 @@
 /// <reference lib="webworker" />
 import { exportPdf, type PdfPageInput } from '@/lib/pdf'
-import { detectDocument, processScan, type Stage } from '@/lib/scan/pipeline'
+import { processScan, type Stage } from '@/lib/scan/pipeline'
+import { detectModel } from '@/lib/scan/detect-model'
+import { detectClassic } from '@/lib/scan/detect-classic'
 import { fitSize, resizeRgba } from '@/lib/scan/resize'
-import type { RgbImage } from '@/lib/scan/types'
+import type { Quad, RgbImage } from '@/lib/scan/types'
 import type { WorkerRequest, WorkerResponse } from '@/lib/worker-protocol'
 
 /** 解码后的原图最长边上限：再大对 3000px 输出没有可见收益，却成倍占用内存 */
@@ -51,6 +53,16 @@ function progress(id: number, stage: string, progress: number) {
 
 const STAGE_PROGRESS: Record<Stage, number> = { warp: 0.15, enhance: 0.45, binarize: 0.75 }
 
+/**
+ * 纸张检测：优先使用端侧模型（DocAligner 四角热力图），模型不可用或置信度不足时
+ * 回退到经典亮度分割。返回原图坐标系的四角；都失败时返回 null。
+ */
+async function detect(src: RgbImage): Promise<Quad | null> {
+  const model = await detectModel(src)
+  if (model) return model
+  return detectClassic(src)
+}
+
 async function handle(req: WorkerRequest): Promise<void> {
   switch (req.type) {
     case 'release': {
@@ -58,18 +70,26 @@ async function handle(req: WorkerRequest): Promise<void> {
       return
     }
     case 'analyze': {
-      const src = decode(req.bitmap, req.rotation)
-      sources.set(req.sourceId, src)
-      const quad = req.detect ? detectDocument(src) : null
+      const img = decode(req.bitmap, req.rotation)
+      sources.set(req.sourceId, img)
+      progress(req.id, 'detect', 0.05)
+      let quad: Quad | null = null
+      if (req.detect) {
+        try {
+          quad = await detect(img)
+        } catch {
+          quad = detectClassic(img)
+        }
+      }
       let preview: Blob | null = null
       let previewWidth = 0
       let previewHeight = 0
       if (req.previewSize > 0) {
-        const size = fitSize(src.width, src.height, req.previewSize)
+        const size = fitSize(img.width, img.height, req.previewSize)
         const small: RgbImage = {
           width: size.width,
           height: size.height,
-          data: resizeRgba(src.data, src.width, src.height, size.width, size.height),
+          data: resizeRgba(img.data, img.width, img.height, size.width, size.height),
         }
         preview = await encode(small, 'image/jpeg', 0.9)
         previewWidth = size.width
@@ -79,8 +99,8 @@ async function handle(req: WorkerRequest): Promise<void> {
         id: req.id,
         type: 'done',
         kind: 'analyze',
-        width: src.width,
-        height: src.height,
+        width: img.width,
+        height: img.height,
         quad,
         preview,
         previewWidth,
@@ -91,7 +111,12 @@ async function handle(req: WorkerRequest): Promise<void> {
     case 'detect': {
       const src = sources.get(req.sourceId)
       if (!src) throw new Error('原图已释放，请重新打开')
-      const quad = detectDocument(src)
+      let quad: Quad | null = null
+      try {
+        quad = await detect(src)
+      } catch {
+        quad = detectClassic(src)
+      }
       post({ id: req.id, type: 'done', kind: 'detect', quad })
       return
     }
@@ -104,9 +129,7 @@ async function handle(req: WorkerRequest): Promise<void> {
         src,
         req.quad,
         { filter: req.filter, params: req.params, maxSize: req.maxSize },
-        (stage) => {
-          progress(req.id, stage, STAGE_PROGRESS[stage])
-        },
+        (stage) => progress(req.id, stage, STAGE_PROGRESS[stage]),
       )
       if (req.type === 'preview') {
         const blob = await encode(out, 'image/jpeg', 0.88)

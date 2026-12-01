@@ -13,6 +13,11 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
+  optimizeDeps: {
+    // onnxruntime-web 内部用 import() 动态加载 wasm 运行时代码，预打包会破坏路径
+    exclude: ['onnxruntime-web'],
+  },
+
   server: { host: '0.0.0.0', port: 5173 },
   preview: { host: '0.0.0.0', port: 4173 },
   worker: { format: 'es' },

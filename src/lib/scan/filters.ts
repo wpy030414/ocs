@@ -99,9 +99,10 @@ export function toEnhanceParams(filter: FilterId, params: ScanParams): EnhancePa
 
 /** 黑白模式的 Sauvola 参数：增强越高 k 越大 → 背景更干净、笔画更细 */
 export function binarizeParams(params: ScanParams, width: number): { window: number; k: number } {
-  let window = Math.round(width / 60)
+  // 小窗口 + 低 k：细笔画和蓝笔迹能还原出来
+  let window = Math.round(width / 80)
   if (window % 2 === 0) window++
-  window = Math.min(51, Math.max(15, window))
-  const k = 0.15 + 0.3 * t(params.enhance)
+  window = Math.min(31, Math.max(9, window))
+  const k = 0.05 + 0.15 * t(params.enhance)
   return { window, k }
 }
