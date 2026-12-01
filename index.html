@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>OCS · Open CamScanner</title>
+    <meta
+      name="description"
+      content="开源、纯前端的文档扫描：自动裁边、透视校正、智能高清增强，并导出为 PDF。"
+    />
+    <!-- 必须用 %BASE_URL%，否则部署到 /<repo>/ 子路径后图标 404 -->
+    <link rel="icon" href="%BASE_URL%favicon.svg" />
+    <script>
+      // 首帧前恢复主题，避免闪烁
+      try {
+        var t = localStorage.getItem('ocs:theme')
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="min-h-screen bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
