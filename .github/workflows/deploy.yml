@@ -20,28 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # 不走 setup-vp：该 action 在本仓库反复在自身安装阶段失败。
-      # 用官方分发脚本安装 vp，再显式把安装目录加入 PATH。
-      - name: Install vp
-        run: |
-          curl -fsSL https://vite.plus | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+      # 官方 pnpm action 自带 pnpm 与 node 的 setup 步骤（它依赖 setup-node）
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
 
+      # vp 就写在 devDependencies 里：先装依赖，再用 npx vp 跑后续命令
       - name: Install dependencies
-        run: vp install
+        run: pnpm install --frozen-lockfile
 
       - name: Check
-        run: vp check
+        run: npx vp check
 
       - name: Test
-        run: vp test
+        run: npx vp test
 
       # base 只在这里注入，代码里不做推断：
       #   项目页：变量未设置 → 默认 /<repo>/
       #   自定义域 / 用户页：把仓库变量 PAGES_BASE_PATH 设为 /
       - name: Build
-        run: vp build
+        run: npx vp build
         env:
           PAGES_BASE_PATH: ${{ vars.PAGES_BASE_PATH || format('/{0}/', github.event.repository.name) }}
 
