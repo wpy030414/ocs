@@ -21,11 +21,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       # setup-vp 一并处理 Node、包管理器和依赖安装；
-      # Node 版本读 .nvmrc（与本地 nvm/fnm 同一份），不要再写 setup-node / pnpm install
+      # 不指定 Node 版本，由 vp 选择它支持的 LTS，避免版本解析失败
       - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version-file: .nvmrc
-          cache: true
 
       - name: Check
         run: vp check

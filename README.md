@@ -37,12 +37,16 @@
 ## 当前状态
 
 - **阶段**：原型 — 核心算法与 UI 骨架可运行，已通过合成场景的完整测试。
-- **已知限制**：边缘检测在大面积无纹理纯色背景上可能失效；黑白模式下极细笔画仍可能断笔；PDF 内嵌图片为 PNG（体积较大），暂不支持 JPEG 压缩。
+- **已知限制**：
+  - 纸张折痕、胶带反光在「智能高清」下仍会留下灰纹（需要用去阴影模型，见 docs/DECISIONS.md）。
+  - 浏览器端到端自动化无法覆盖「选文件 → 导出 PDF」全流程（无头浏览器无法注入真实文件），只能人工验证。
+  - 首次导入图片时需按需下载约 14.8 MB 的推理运行时与 4.8 MB 模型。
 
 ## 核心技术
 
 - **语言 / 框架**：TypeScript（strict）、React 19、Tailwind 3.4、shadcn/ui（Radix + CVA + CSS 变量）
 - **构建 / 检查**：vp（Vite+）—— `vp dev` / `vp build` / `vp check`
-- **图像处理**：Canvas ImageData + Web Worker 主线程外渲染
+- **图像处理**：Canvas ImageData + Web Worker；纸张四角检测使用端侧 ONNX 模型（DocAligner，Apache-2.0），经典亮度分割作为回退
+- **推理**：onnxruntime-web（wasm 后端）
 - **PDF 生成**：pdf-lib（纯浏览器端）
 - **部署**：GitHub Pages + GitHub Actions（`PAGES_BASE_PATH` 由 CI 注入）
