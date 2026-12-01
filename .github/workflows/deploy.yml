@@ -20,8 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # 官方 pnpm action 自带 pnpm 与 node 的 setup 步骤（它依赖 setup-node）
+      # pnpm 的版本号从 package.json.packageManager 里读不到（项目没写该字段），必须显式传
       - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
